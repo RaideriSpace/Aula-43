@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Toast auto-dismiss — setTimeout + setInterval na prática</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--bg: #f4f5f9;
+				--surface: #fff;
+				--ink: #14161c;
+				--muted: #6b7280;
+				--accent: #5b4fe9;
+				--accent-dark: #4438c9;
+				--line: #e4e6ee;
+				--good: #1d9a6c;
+				--font-display: "Sora", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				background: var(--bg);
+				font-family: var(--font-body);
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+				margin: 0;
+				padding: 24px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				padding: 28px 30px;
+				max-width: 480px;
+				width: 100%;
+				box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06);
+				position: relative;
+			}
+			.tag {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				background: var(--ink);
+				color: #fff;
+				padding: 3px 9px;
+				border-radius: 6px;
+				margin-bottom: 10px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.desc {
+				font-size: 13.5px;
+				color: var(--muted);
+				line-height: 1.6;
+				margin: 0 0 20px;
+			}
+
+			button.action {
+				font-family: var(--font-body);
+				font-weight: 600;
+				font-size: 13.5px;
+				background: var(--accent);
+				color: #fff;
+				border: none;
+				border-radius: 9px;
+				padding: 10px 18px;
+				cursor: pointer;
+				margin-bottom: 18px;
+			}
+			button.action:hover {
+				background: var(--accent-dark);
+			}
+
+			.mini-log {
+				background: #14161c;
+				border-radius: 10px;
+				font-family: var(--font-mono);
+				font-size: 11.5px;
+				color: #b8c4ff;
+				padding: 10px 12px;
+				height: 110px;
+				overflow-y: auto;
+				line-height: 1.6;
+			}
+			.mini-log .placeholder {
+				color: rgba(184, 196, 255, 0.35);
+			}
+			.mini-log span.evt {
+				color: #ffd166;
+			}
+			.mini-log span.time {
+				color: #7c9eff;
+			}
+
+			#toastWrap {
+				position: fixed;
+				top: 20px;
+				right: 20px;
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+				z-index: 50;
+			}
+			.toast {
+				width: 280px;
+				background: var(--ink);
+				color: #fff;
+				border-radius: 10px;
+				padding: 12px 14px 10px;
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+				overflow: hidden;
+				position: relative;
+			}
+			.toast .msg {
+				font-size: 13.5px;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 10px;
+			}
+			.toast button.close {
+				background: none;
+				border: none;
+				color: #9aa0ae;
+				font-size: 14px;
+				cursor: pointer;
+				line-height: 1;
+			}
+			.toast .track {
+				height: 3px;
+				background: rgba(255, 255, 255, 0.15);
+				border-radius: 3px;
+				margin-top: 10px;
+				overflow: hidden;
+			}
+			.toast .fill {
+				height: 100%;
+				background: var(--good);
+				width: 100%;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<span class="tag">setTimeout + setInterval · auto-dismiss</span>
+			<h1>Notificação toast</h1>
+			<p class="desc">
+				Um <code>setTimeout</code> remove a notificação sozinha depois de alguns segundos. Um <code>setInterval</code> separado atualiza a barra de
+				progresso visual, dando ao usuário uma pista de quanto tempo falta — e ambos são cancelados se o usuário fechar manualmente.
+			</p>
+
+			<button class="action" id="showToast">Salvar alterações</button>
+
+			<div class="mini-log" id="log"><span class="placeholder">clique no botão para disparar uma notificação...</span></div>
+		</div>
+
+		<div id="toastWrap"></div>
+
+		<script>
+			/* =========================================================================
+     TOAST COM AUTO-FECHAMENTO — setTimeout para remover, setInterval para
+     animar a barra de progresso. Padrão usado por praticamente todo app
+     moderno (Gmail, Slack, Notion, painéis administrativos, etc.)
+     ========================================================================= */
+
+			const logEl = document.getElementById("log");
+			const toastWrap = document.getElementById("toastWrap");
+
+			function log(eventName, detail) {
+				const placeholder = logEl.querySelector(".placeholder");
+				if (placeholder) placeholder.remove();
+				const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+				const line = document.createElement("div");
+				line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? " — " + detail : ""}`;
+				logEl.appendChild(line);
+				while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+				logEl.scrollTop = logEl.scrollHeight;
+			}
+
+			function criarToast(mensagem, duracaoMs = 4000) {
+				const toast = document.createElement("div");
+				toast.className = "toast";
+				toast.innerHTML = `
+      <div class="msg">
+        <span>${mensagem}</span>
+        <button class="close">✕</button>
+      </div>
+      <div class="track"><div class="fill"></div></div>
+    `;
+				toastWrap.appendChild(toast);
+
+				const fill = toast.querySelector(".fill");
+				const inicio = Date.now();
+
+				// setInterval: a cada 50ms, recalcula quanto tempo já passou e ajusta
+				// a largura da barra proporcionalmente — cria a animação de "esvaziar"
+				const idDoIntervalo = setInterval(() => {
+					const tempoDecorrido = Date.now() - inicio;
+					const percentualRestante = Math.max(0, 100 - (tempoDecorrido / duracaoMs) * 100);
+					fill.style.width = percentualRestante + "%";
+				}, 50);
+
+				// setTimeout: remove o toast de vez quando o tempo total termina
+				const idDoTimeout = setTimeout(() => {
+					log("setTimeout disparou", "tempo esgotado, removendo notificação");
+					removerToast();
+				}, duracaoMs);
+
+				function removerToast() {
+					clearInterval(idDoIntervalo); // para a barra de progresso
+					clearTimeout(idDoTimeout); // cancela a remoção agendada (caso já não tenha disparado)
+					toast.remove();
+				}
+
+				// fechar manualmente cancela AMBOS os agendamentos — sem isso, o
+				// setInterval continuaria rodando escondido, mesmo sem o toast na tela
+				toast.querySelector(".close").addEventListener("click", () => {
+					log("fechado manualmente", "setTimeout e setInterval cancelados antes da hora");
+					removerToast();
+				});
+
+				log("toast criado", `duração de ${duracaoMs}ms, barra de progresso iniciada`);
+			}
+
+			document.getElementById("showToast").addEventListener("click", () => {
+				criarToast("Alterações salvas com sucesso ✓");
+			});
+		</script>
+	</body>
+</html>

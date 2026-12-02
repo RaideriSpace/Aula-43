@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Debounce de busca — setTimeout na prática</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--bg: #f4f5f9;
+				--surface: #fff;
+				--ink: #14161c;
+				--muted: #6b7280;
+				--accent: #5b4fe9;
+				--accent-dark: #4438c9;
+				--line: #e4e6ee;
+				--font-display: "Sora", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				background: var(--bg);
+				font-family: var(--font-body);
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+				margin: 0;
+				padding: 24px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				padding: 28px 30px;
+				max-width: 480px;
+				width: 100%;
+				box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06);
+			}
+			.tag {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				background: var(--ink);
+				color: #fff;
+				padding: 3px 9px;
+				border-radius: 6px;
+				margin-bottom: 10px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.desc {
+				font-size: 13.5px;
+				color: var(--muted);
+				line-height: 1.6;
+				margin: 0 0 20px;
+			}
+
+			input#searchInput {
+				width: 100%;
+				font-family: var(--font-body);
+				font-size: 14px;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				padding: 11px 14px;
+				outline: none;
+				margin-bottom: 8px;
+			}
+			input#searchInput:focus {
+				border-color: var(--accent);
+				box-shadow: 0 0 0 3px rgba(91, 79, 233, 0.15);
+			}
+
+			.status {
+				font-family: var(--font-mono);
+				font-size: 12px;
+				color: var(--muted);
+				min-height: 18px;
+				margin-bottom: 14px;
+			}
+			.status.searching {
+				color: var(--accent-dark);
+			}
+
+			#results {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				margin-bottom: 16px;
+			}
+			#results li {
+				background: #f7f7fb;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				padding: 8px 12px;
+				font-size: 13.5px;
+			}
+
+			.mini-log {
+				background: #14161c;
+				border-radius: 10px;
+				font-family: var(--font-mono);
+				font-size: 11.5px;
+				color: #b8c4ff;
+				padding: 10px 12px;
+				height: 110px;
+				overflow-y: auto;
+				line-height: 1.6;
+			}
+			.mini-log .placeholder {
+				color: rgba(184, 196, 255, 0.35);
+			}
+			.mini-log span.evt {
+				color: #ffd166;
+			}
+			.mini-log span.time {
+				color: #7c9eff;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<span class="tag">setTimeout · debounce</span>
+			<h1>Busca com debounce</h1>
+			<p class="desc">
+				Sem debounce, cada tecla digitada dispararia uma chamada de API — desperdiçando requisições e sobrecarregando o servidor. Com debounce, só
+				buscamos depois que o usuário <strong>parou de digitar</strong> por 400ms.
+			</p>
+
+			<input type="text" id="searchInput" placeholder="Digite o nome de um produto..." />
+			<div class="status" id="status"></div>
+			<ul id="results"></ul>
+
+			<div class="mini-log" id="log"><span class="placeholder">comece a digitar para ver o debounce em ação...</span></div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     DEBOUNCE DE BUSCA — o uso mais comum de setTimeout em sites reais
+     -------------------------------------------------------------------------
+     Ideia central: a cada tecla digitada, CANCELAMOS o setTimeout anterior
+     (se existir) e criamos um novo. Isso significa que a função só roda
+     de verdade quando o usuário fica 400ms sem digitar nada — evitando
+     uma chamada de API a cada letra.
+     ========================================================================= */
+
+			const searchInput = document.getElementById("searchInput");
+			const statusEl = document.getElementById("status");
+			const resultsEl = document.getElementById("results");
+			const logEl = document.getElementById("log");
+
+			const ATRASO_DEBOUNCE = 400; // ms de silêncio necessários antes de "buscar"
+
+			// guardamos o ID do último setTimeout agendado, para poder cancelá-lo
+			let idDoDebounce = null;
+
+			function log(eventName, detail) {
+				const placeholder = logEl.querySelector(".placeholder");
+				if (placeholder) placeholder.remove();
+				const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+				const line = document.createElement("div");
+				line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? " — " + detail : ""}`;
+				logEl.appendChild(line);
+				while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+				logEl.scrollTop = logEl.scrollHeight;
+			}
+
+			// simula uma chamada de API — em um projeto real, aqui entraria um fetch()
+			function buscarNoServidor(termo) {
+				statusEl.textContent = `buscando por "${termo}"...`;
+				statusEl.classList.add("searching");
+				log("requisição enviada", `termo: "${termo}"`);
+
+				// simula a latência de rede com outro setTimeout independente
+				setTimeout(() => {
+					const resultadosFalsos = termo ? [`${termo} — resultado 1`, `${termo} — resultado 2`, `${termo} — resultado 3`] : [];
+
+					resultsEl.innerHTML = resultadosFalsos.map((r) => `<li>${r}</li>`).join("");
+					statusEl.textContent = termo ? `${resultadosFalsos.length} resultados para "${termo}"` : "";
+					statusEl.classList.remove("searching");
+					log("resposta recebida", `${resultadosFalsos.length} resultados`);
+				}, 300);
+			}
+
+			searchInput.addEventListener("input", () => {
+				const termo = searchInput.value.trim();
+
+				// cancela a busca anterior que ainda não disparou — o usuário digitou
+				// outra letra antes do tempo de espera acabar
+				if (idDoDebounce !== null) {
+					clearTimeout(idDoDebounce);
+					log("clearTimeout()", "busca anterior cancelada, usuário ainda digitando");
+				}
+
+				if (termo === "") {
+					resultsEl.innerHTML = "";
+					statusEl.textContent = "";
+					return;
+				}
+
+				statusEl.textContent = "digitando...";
+				statusEl.classList.remove("searching");
+
+				// agenda a busca real, mas só executa se o usuário ficar 400ms parado
+				idDoDebounce = setTimeout(() => buscarNoServidor(termo), ATRASO_DEBOUNCE);
+			});
+		</script>
+	</body>
+</html>

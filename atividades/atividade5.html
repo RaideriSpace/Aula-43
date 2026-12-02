@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Atividade 5 — O Talismã do Dragão</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--parchment: #fbf3e4;
+				--parchment-deep: #f0e3c8;
+				--ink: #211a14;
+				--red: #b3261e;
+				--red-deep: #8c1d17;
+				--jade: #2f8f6e;
+				--jade-deep: #216b52;
+				--gold: #c9a227;
+				--line: rgba(33, 26, 20, 0.14);
+				--font-display: "Cinzel", serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font-family: var(--font-body);
+				color: var(--ink);
+				background:
+					radial-gradient(circle at 15% 10%, rgba(201, 162, 39, 0.15) 0, transparent 45%),
+					radial-gradient(circle at 85% 90%, rgba(179, 38, 30, 0.12) 0, transparent 45%), var(--parchment);
+				min-height: 100vh;
+				padding: 30px 18px 70px;
+			}
+			.wrap {
+				max-width: 760px;
+				margin: 0 auto;
+			}
+
+			.badge {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				background: var(--ink);
+				color: var(--gold);
+				padding: 5px 14px;
+				border-radius: 999px;
+				margin-bottom: 14px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-weight: 700;
+				font-size: clamp(22px, 4vw, 30px);
+				margin: 0 0 18px;
+				color: var(--red-deep);
+			}
+
+			.enunciado {
+				background: var(--parchment-deep);
+				border: 2px solid var(--ink);
+				border-radius: 14px;
+				padding: 20px 22px;
+				margin-bottom: 26px;
+				font-size: 14px;
+				line-height: 1.7;
+				box-shadow: 4px 4px 0 var(--ink);
+			}
+			.enunciado h2 {
+				font-family: var(--font-display);
+				font-size: 15px;
+				margin: 0 0 10px;
+				color: var(--red-deep);
+			}
+			.enunciado ol {
+				margin: 10px 0 0;
+				padding-left: 20px;
+			}
+			.enunciado li {
+				margin-bottom: 10px;
+			}
+			.enunciado code {
+				background: var(--parchment);
+				border: 1px solid var(--line);
+				padding: 1px 6px;
+				border-radius: 5px;
+				font-family: var(--font-mono);
+				font-size: 12.5px;
+			}
+			.enunciado .aviso {
+				margin-top: 12px;
+				background: var(--parchment);
+				border: 1px solid var(--gold);
+				border-radius: 8px;
+				padding: 10px 14px;
+				font-size: 13px;
+			}
+
+			.panel {
+				background: var(--parchment-deep);
+				border: 2px solid var(--ink);
+				border-radius: 16px;
+				padding: 30px 26px;
+				text-align: center;
+				box-shadow: 5px 5px 0 var(--ink);
+			}
+
+			#talismaBtn {
+				width: 150px;
+				height: 150px;
+				border-radius: 50%;
+				background: radial-gradient(circle at 35% 30%, #e9ce6b, var(--gold) 70%);
+				border: 4px solid var(--ink);
+				font-size: 52px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				margin: 0 auto 20px;
+				cursor: pointer;
+				user-select: none;
+				box-shadow: 0 0 0 6px rgba(201, 162, 39, 0.15);
+				transition: transform 0.1s;
+			}
+			#talismaBtn:active {
+				transform: scale(0.97);
+			}
+
+			#progressTrack {
+				height: 14px;
+				background: var(--parchment);
+				border: 2px solid var(--ink);
+				border-radius: 8px;
+				overflow: hidden;
+				margin-bottom: 12px;
+			}
+			#progressFill {
+				height: 100%;
+				width: 0%;
+				background: var(--red);
+			}
+			#progressFill.completo {
+				background: var(--jade);
+			}
+
+			#talismaMsg {
+				font-family: var(--font-display);
+				font-size: 15px;
+				min-height: 22px;
+				color: var(--red-deep);
+			}
+
+			.status-log {
+				margin-top: 22px;
+				background: #1b140f;
+				border: 2px solid var(--ink);
+				border-radius: 12px;
+				font-family: var(--font-mono);
+				font-size: 12px;
+				color: #e7ce8c;
+				padding: 12px 16px;
+				min-height: 50px;
+			}
+			.status-log b {
+				color: var(--gold);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<span class="badge">Atividade 5 · mousedown / mouseup + setTimeout &amp; setInterval</span>
+			<h1>🐉 O Talismã do Dragão</h1>
+
+			<div class="enunciado">
+				<h2>Missão</h2>
+				<p>
+					Segundo o Tio, o Talismã do Dragão só liberta seu poder se alguém tocá-lo
+					<strong>e mantiver o toque por 3 segundos seguidos, sem soltar</strong>. Soltar antes da hora interrompe o ritual — como segurar um botão de
+					"seguro" que precisa de compromisso contínuo, e não apenas um clique rápido. Por isso, desta vez você não vai usar o evento
+					<code>click</code>: vai usar <code>mousedown</code> (pressionar) e <code>mouseup</code> (soltar).
+				</p>
+				<ol>
+					<li>
+						Quando o mouse <strong>pressionar</strong> o talismã (<code>mousedown</code>), inicie o ritual: mude <code>#talismaMsg</code> para
+						<code>"✨ o poder está se acumulando..."</code> e comece a preencher <code>#progressFill</code> gradualmente, até chegar a 100% depois de
+						exatamente <strong>3 segundos</strong> de toque contínuo.
+					</li>
+					<li>
+						Para a barra crescer suavemente (e não pular direto de 0% para 100%), você vai precisar de um <code>setInterval</code> que, a cada
+						intervalo curto (por exemplo 30ms), aumenta um pouco a largura da barra — e de um <code>setTimeout</code> de 3000ms que representa o
+						momento exato em que o ritual se completa.
+					</li>
+					<li>
+						Se o mouse for <strong>solto</strong> (<code>mouseup</code>) <u>antes</u> dos 3 segundos completos, o ritual deve ser interrompido:
+						cancele tanto o <code>setTimeout</code> quanto o <code>setInterval</code> que você criou (dica: você vai precisar guardar os dois IDs em
+						variáveis), zere <code>#progressFill</code> de volta a 0%, e mude a mensagem para
+						<code>"💨 o ritual foi interrompido — solte com calma da próxima vez."</code>
+					</li>
+					<li>
+						Se os 3 segundos se completarem <u>sem</u> o mouse ser solto, mostre <code>"🐉 O Talismã do Dragão foi ativado!"</code>, adicione a classe
+						<code>completo</code> à barra (ela já muda de cor sozinha via CSS) e pare o <code>setInterval</code> — já que a barra chegou ao fim, ele
+						não precisa mais rodar.
+					</li>
+				</ol>
+				<div class="aviso">
+					💡 <strong>Dica de raciocínio:</strong> pense nesta atividade como a união de tudo que vocês já viram: <code>mousedown</code>/<code
+						>mouseup</code
+					>
+					decidem <em>quando</em> a ação começa e termina; <code>setTimeout</code> decide <em>quando o ritual está completo</em>;
+					<code>setInterval</code> só cuida da <em>animação visual</em> da barra enquanto isso acontece.
+				</div>
+			</div>
+
+			<div class="panel">
+				<div id="talismaBtn">🀄</div>
+				<div id="progressTrack"><div id="progressFill"></div></div>
+				<div id="talismaMsg">toque e segure o talismã</div>
+			</div>
+
+			<div class="status-log"><b>Log do santuário:</b> aguardando ser programado...</div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     ATIVIDADE 5 — O TALISMÃ DO DRAGÃO
+     -------------------------------------------------------------------------
+     O HTML e o CSS já estão prontos. Complete a lógica abaixo usando os
+     eventos "mousedown" e "mouseup" (em vez de "click"), combinados com
+     setTimeout e setInterval.
+     ========================================================================= */
+
+			const talismaBtn = document.getElementById("talismaBtn");
+			const progressFill = document.getElementById("progressFill");
+			const talismaMsg = document.getElementById("talismaMsg");
+
+			const TEMPO_TOTAL = 3000; // 3 segundos até o ritual se completar
+			const INTERVALO_ANIMACAO = 30; // ms entre cada "passo" da barra de progresso
+
+			// guarde aqui os dois IDs — um para o setTimeout, outro para o setInterval
+			let idDoRitual = null;
+			let idDaAnimacao = null;
+
+			// quanto a barra deve crescer a cada passo, para levar exatamente
+			// TEMPO_TOTAL até chegar em 100% — já calculado para você
+			const INCREMENTO_POR_PASSO = 100 / (TEMPO_TOTAL / INTERVALO_ANIMACAO);
+			let progressoAtual = 0;
+
+			/* -------------------------------------------------------------------------
+     PARTE 1 — INICIAR O RITUAL (mousedown)
+     Complete o addEventListener('mousedown', ...) do talismaBtn:
+       1. zere progressoAtual para 0 e progressFill.style.width para '0%'
+       2. remova a classe 'completo' de progressFill (caso já exista de
+          uma tentativa anterior) e mude talismaMsg.textContent para o
+          aviso de "poder se acumulando..."
+       3. inicie um setInterval (guarde o ID em idDaAnimacao) que, a cada
+          INTERVALO_ANIMACAO ms, soma INCREMENTO_POR_PASSO a progressoAtual
+          e atualiza progressFill.style.width com o novo valor (lembre-se
+          de usar algo como `${progressoAtual}%`)
+       4. inicie um setTimeout (guarde o ID em idDoRitual) para TEMPO_TOTAL
+          ms — esta é a Parte 3, mas o agendamento começa aqui
+  ------------------------------------------------------------------------- */
+
+			talismaBtn.addEventListener("mousedown", () => {
+				progressoAtual = 0;
+				progressFill.style.width = "0%";
+
+				progressFill.classList.remove("completo");
+				talismaMsg.textContent = "poder se acumulando...";
+
+				idDaAnimacao = setInterval(() => {
+					progressoAtual += INCREMENTO_POR_PASSO;
+					progressFill.style.width = `${progressoAtual}%`;
+				}, INTERVALO_ANIMACAO);
+
+				idDoRitual = setTimeout(() => {
+					clearInterval(idDaAnimacao);
+					progressFill.style.width = "100%";
+					progressFill.classList.add("completo");
+
+					talismaMsg.textContent = "🐉 O Talismã do Dragão foi ativado!";
+				}, TEMPO_TOTAL);
+			});
+
+			/* -------------------------------------------------------------------------
+     PARTE 2 — INTERROMPER O RITUAL (mouseup antes da hora)
+     Complete o addEventListener('mouseup', ...) do talismaBtn:
+       1. use clearTimeout(idDoRitual) e clearInterval(idDaAnimacao) para
+          cancelar os dois agendamentos de uma vez
+       2. só mostre a mensagem de "ritual interrompido" SE o ritual ainda
+          não tiver se completado (dica: verifique se progressoAtual ainda
+          é menor que 100 antes de sobrescrever a mensagem de sucesso)
+       3. zere progressFill.style.width de volta para '0%'
+  ------------------------------------------------------------------------- */
+
+			talismaBtn.addEventListener("mouseup", () => {
+				clearTimeout(idDoRitual);
+				clearInterval(idDaAnimacao);
+
+				if (progressoAtual !== 100) {
+					talismaMsg.textContent = "💨 o ritual foi interrompido — solte com calma da próxima vez.";
+					progressFill.style.width = "0%";
+				}
+			});
+
+			/* -------------------------------------------------------------------------
+     PARTE 3 — RITUAL COMPLETO (dentro do setTimeout da Parte 1)
+     A função que você agendou com setTimeout na Parte 1 deve, quando
+     finalmente rodar:
+       1. parar o setInterval da animação com clearInterval(idDaAnimacao)
+          (ele já cumpriu seu papel visual, não precisa mais rodar)
+       2. garantir que a barra fique visualmente em 100%
+       3. adicionar a classe 'completo' a progressFill
+       4. mudar talismaMsg.textContent para a mensagem de sucesso
+  ------------------------------------------------------------------------- */
+
+			// dica: esta parte pode ser escrita como uma função separada, chamada
+			// de dentro do setTimeout da Parte 1 — ou diretamente dentro dele.
+		</script>
+	</body>
+</html>

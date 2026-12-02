@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Carrossel com autoplay — setInterval na prática</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--bg: #f4f5f9;
+				--surface: #fff;
+				--ink: #14161c;
+				--muted: #6b7280;
+				--accent: #5b4fe9;
+				--accent-dark: #4438c9;
+				--line: #e4e6ee;
+				--font-display: "Sora", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				background: var(--bg);
+				font-family: var(--font-body);
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+				margin: 0;
+				padding: 24px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				padding: 28px 30px;
+				max-width: 480px;
+				width: 100%;
+				box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06);
+			}
+			.tag {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				background: var(--ink);
+				color: #fff;
+				padding: 3px 9px;
+				border-radius: 6px;
+				margin-bottom: 10px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.desc {
+				font-size: 13.5px;
+				color: var(--muted);
+				line-height: 1.6;
+				margin: 0 0 20px;
+			}
+
+			#carousel {
+				position: relative;
+				height: 150px;
+				border-radius: 12px;
+				overflow: hidden;
+				margin-bottom: 12px;
+				border: 1px solid var(--line);
+			}
+			.slide {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-family: var(--font-display);
+				font-weight: 700;
+				font-size: 18px;
+				color: #fff;
+				opacity: 0;
+				transition: opacity 0.4s ease;
+			}
+			.slide.active {
+				opacity: 1;
+			}
+			.slide:nth-child(1) {
+				background: linear-gradient(135deg, #5b4fe9, #8a7cff);
+			}
+			.slide:nth-child(2) {
+				background: linear-gradient(135deg, #1d9a6c, #3fcf8e);
+			}
+			.slide:nth-child(3) {
+				background: linear-gradient(135deg, #d97706, #f5a623);
+			}
+
+			#dots {
+				display: flex;
+				gap: 8px;
+				justify-content: center;
+				margin-bottom: 16px;
+			}
+			#dots button {
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				border: none;
+				background: var(--line);
+				cursor: pointer;
+				padding: 0;
+			}
+			#dots button.active {
+				background: var(--accent);
+			}
+
+			.mini-log {
+				background: #14161c;
+				border-radius: 10px;
+				font-family: var(--font-mono);
+				font-size: 11.5px;
+				color: #b8c4ff;
+				padding: 10px 12px;
+				height: 110px;
+				overflow-y: auto;
+				line-height: 1.6;
+			}
+			.mini-log .placeholder {
+				color: rgba(184, 196, 255, 0.35);
+			}
+			.mini-log span.evt {
+				color: #ffd166;
+			}
+			.mini-log span.time {
+				color: #7c9eff;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<span class="tag">setInterval · autoplay pausável</span>
+			<h1>Carrossel automático</h1>
+			<p class="desc">
+				Um <code>setInterval</code> troca de slide a cada 3 segundos. Passe o mouse sobre o carrossel: ele chama <code>clearInterval</code> para
+				pausar, e recria o intervalo ao tirar o mouse — o mesmo comportamento de banners de e-commerce e páginas de destino.
+			</p>
+
+			<div id="carousel">
+				<div class="slide active">Frete grátis acima de R$150</div>
+				<div class="slide">Novidades toda semana</div>
+				<div class="slide">Até 30% off em itens selecionados</div>
+			</div>
+			<div id="dots"></div>
+
+			<div class="mini-log" id="log"><span class="placeholder">o carrossel já está rodando automaticamente...</span></div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     CARROSSEL COM AUTOPLAY — setInterval trocando slides, pausável no hover
+     -------------------------------------------------------------------------
+     Padrão clássico: setInterval avança o slide sozinho. Ao passar o
+     mouse (mouseenter), chamamos clearInterval para pausar — sem isso, o
+     carrossel ficaria trocando de imagem enquanto o usuário tenta ler o
+     texto ou clicar em algo dentro dele.
+     ========================================================================= */
+
+			const carousel = document.getElementById("carousel");
+			const slides = document.querySelectorAll(".slide");
+			const dotsWrap = document.getElementById("dots");
+			const logEl = document.getElementById("log");
+
+			const INTERVALO_AUTOPLAY = 3000; // ms entre cada troca automática de slide
+			let indiceAtual = 0;
+			let idDoAutoplay = null;
+
+			function log(eventName, detail) {
+				const placeholder = logEl.querySelector(".placeholder");
+				if (placeholder) placeholder.remove();
+				const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+				const line = document.createElement("div");
+				line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? " — " + detail : ""}`;
+				logEl.appendChild(line);
+				while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+				logEl.scrollTop = logEl.scrollHeight;
+			}
+
+			// cria os indicadores (bolinhas) dinamicamente, um por slide
+			slides.forEach((_, i) => {
+				const dot = document.createElement("button");
+				if (i === 0) dot.classList.add("active");
+				dot.addEventListener("click", () => irParaSlide(i));
+				dotsWrap.appendChild(dot);
+			});
+			const dots = dotsWrap.querySelectorAll("button");
+
+			function irParaSlide(indice) {
+				slides[indiceAtual].classList.remove("active");
+				dots[indiceAtual].classList.remove("active");
+
+				indiceAtual = indice;
+
+				slides[indiceAtual].classList.add("active");
+				dots[indiceAtual].classList.add("active");
+			}
+
+			function proximoSlide() {
+				irParaSlide((indiceAtual + 1) % slides.length);
+			}
+
+			function iniciarAutoplay() {
+				// evita empilhar múltiplos intervalos rodando ao mesmo tempo
+				if (idDoAutoplay !== null) return;
+
+				idDoAutoplay = setInterval(proximoSlide, INTERVALO_AUTOPLAY);
+				log("setInterval()", `autoplay iniciado, trocando a cada ${INTERVALO_AUTOPLAY}ms`);
+			}
+
+			function pausarAutoplay() {
+				if (idDoAutoplay === null) return;
+
+				clearInterval(idDoAutoplay);
+				idDoAutoplay = null;
+				log("clearInterval()", "autoplay pausado enquanto o mouse está sobre o carrossel");
+			}
+
+			// pausa ao passar o mouse, retoma ao tirar — a essência do "autoplay pausável"
+			carousel.addEventListener("mouseenter", pausarAutoplay);
+			carousel.addEventListener("mouseleave", iniciarAutoplay);
+
+			// clique manual em uma bolinha também reinicia a contagem do intervalo,
+			// para o slide escolhido não ser trocado "cedo demais" logo em seguida
+			dots.forEach((dot, i) => {
+				dot.addEventListener("click", () => {
+					pausarAutoplay();
+					iniciarAutoplay();
+					log("navegação manual", `usuário pulou para o slide ${i + 1}`);
+				});
+			});
+
+			iniciarAutoplay();
+		</script>
+	</body>
+</html>

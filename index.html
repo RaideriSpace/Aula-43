@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jackie Chan Adventures - Animações JS</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Jackie Chan Adventures — Animações com JavaScript</h1>
+
+    <!-- Jackie -->
+    <section class="card">
+        <h2>1. Talismã do Coelho (Velocidade)</h2>
+        <p>Jackie ativa o talismã e dispara em super velocidade após 3 segundos.</p>
+        <button onclick="talismaCoelho()">Ativar</button>
+
+        <div class="stage">
+            <div id="jackie" class="jackie"></div>
+        </div>
+        <pre id="output1"></pre>
+    </section>
+
+    <!-- Tio -->
+    <section class="card">
+        <h2>2. Encantamento de Chi do Tio</h2>
+        <p>A cada repetição, o círculo de energia aumenta.</p>
+        <button onclick="encantamentoTio()">Iniciar Feitiço</button>
+
+        <div id="chi-circle" class="chi-circle"></div>
+        <pre id="output2"></pre>
+    </section>
+
+    <!-- Shendu -->
+    <section class="card">
+        <h2>3. Ritual de Shendu</h2>
+        <p>O dragão renasce conforme sua energia atinge 100%.</p>
+        <button onclick="ritualShendu()">Despertar</button>
+
+        <div class="bar-container">
+            <div id="energia-bar" class="bar"></div>
+        </div>
+
+        <pre id="output3"></pre>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Contagem regressiva de oferta — setInterval na prática</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--bg: #f4f5f9;
+				--surface: #fff;
+				--ink: #14161c;
+				--muted: #6b7280;
+				--accent: #dc2626;
+				--line: #e4e6ee;
+				--font-display: "Sora", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				background: var(--bg);
+				font-family: var(--font-body);
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+				margin: 0;
+				padding: 24px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				padding: 28px 30px;
+				max-width: 480px;
+				width: 100%;
+				box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06);
+			}
+			.tag {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				background: var(--ink);
+				color: #fff;
+				padding: 3px 9px;
+				border-radius: 6px;
+				margin-bottom: 10px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.desc {
+				font-size: 13.5px;
+				color: var(--muted);
+				line-height: 1.6;
+				margin: 0 0 20px;
+			}
+
+			#countdownBox {
+				display: flex;
+				gap: 10px;
+				justify-content: center;
+				margin-bottom: 6px;
+			}
+			.unit {
+				background: var(--ink);
+				color: #fff;
+				border-radius: 10px;
+				padding: 12px 14px;
+				min-width: 64px;
+				text-align: center;
+			}
+			.unit .num {
+				font-family: var(--font-display);
+				font-size: 24px;
+				font-weight: 700;
+				display: block;
+			}
+			.unit .lbl {
+				font-family: var(--font-mono);
+				font-size: 10px;
+				opacity: 0.7;
+				text-transform: uppercase;
+			}
+
+			#offerStatus {
+				text-align: center;
+				font-size: 13px;
+				color: var(--muted);
+				margin-bottom: 18px;
+			}
+			#offerStatus.encerrada {
+				color: var(--accent);
+				font-weight: 600;
+			}
+
+			.mini-log {
+				background: #14161c;
+				border-radius: 10px;
+				font-family: var(--font-mono);
+				font-size: 11.5px;
+				color: #b8c4ff;
+				padding: 10px 12px;
+				height: 110px;
+				overflow-y: auto;
+				line-height: 1.6;
+			}
+			.mini-log .placeholder {
+				color: rgba(184, 196, 255, 0.35);
+			}
+			.mini-log span.evt {
+				color: #ffd166;
+			}
+			.mini-log span.time {
+				color: #7c9eff;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<span class="tag">setInterval · contagem até uma data-alvo</span>
+			<h1>Contagem regressiva da oferta</h1>
+			<p class="desc">
+				Um <code>setInterval</code> recalcula, a cada segundo, a diferença entre <strong>agora</strong> e uma data-alvo fixa. Quando o tempo acaba,
+				chamamos <code>clearInterval</code> para parar de contar — evitando números negativos na tela.
+			</p>
+
+			<div id="countdownBox">
+				<div class="unit"><span class="num" id="horas">00</span><span class="lbl">horas</span></div>
+				<div class="unit"><span class="num" id="minutos">00</span><span class="lbl">min</span></div>
+				<div class="unit"><span class="num" id="segundos">00</span><span class="lbl">seg</span></div>
+			</div>
+			<div id="offerStatus">a oferta expira em breve</div>
+
+			<div class="mini-log" id="log"><span class="placeholder">contagem em andamento...</span></div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     CONTAGEM REGRESSIVA — setInterval recalculando a diferença de tempo
+     -------------------------------------------------------------------------
+     Um erro comum é simplesmente DECREMENTAR uma variável a cada tick do
+     setInterval. Isso acumula atraso, porque o navegador não garante que
+     o intervalo seja executado no milissegundo exato. O jeito correto,
+     usado em produção, é sempre RECALCULAR a diferença entre "agora" e
+     a data-alvo fixa — assim a contagem nunca perde precisão, mesmo que
+     um tick atrase um pouco.
+     ========================================================================= */
+
+			const horasEl = document.getElementById("horas");
+			const minutosEl = document.getElementById("minutos");
+			const segundosEl = document.getElementById("segundos");
+			const statusEl = document.getElementById("offerStatus");
+			const logEl = document.getElementById("log");
+
+			function log(eventName, detail) {
+				const placeholder = logEl.querySelector(".placeholder");
+				if (placeholder) placeholder.remove();
+				const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+				const line = document.createElement("div");
+				line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? " — " + detail : ""}`;
+				logEl.appendChild(line);
+				while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+				logEl.scrollTop = logEl.scrollHeight;
+			}
+
+			// data-alvo fixa: neste exemplo, 45 segundos a partir do carregamento da
+			// página (curto de propósito, só para você ver o fim da contagem rápido;
+			// em produção seria algo como new Date('2026-08-10T23:59:59'))
+			const dataAlvo = new Date(Date.now() + 15 * 60000);
+
+			function atualizarContagem() {
+				const agora = new Date();
+				const diferencaMs = dataAlvo - agora;
+
+				if (diferencaMs <= 0) {
+					// chegou a zero: para o intervalo e trava a exibição em 00:00:00
+					horasEl.textContent = "00";
+					minutosEl.textContent = "00";
+					segundosEl.textContent = "00";
+					statusEl.textContent = "oferta encerrada";
+					statusEl.classList.add("encerrada");
+
+					clearInterval(idDaContagem);
+					log("clearInterval()", "tempo esgotado, contagem interrompida para não ficar negativa");
+					return;
+				}
+
+				// converte a diferença em milissegundos para horas/minutos/segundos
+				const totalSegundos = Math.floor(diferencaMs / 1000);
+				const h = Math.floor(totalSegundos / 3600);
+				const m = Math.floor((totalSegundos % 3600) / 60);
+				const s = totalSegundos % 60;
+
+				horasEl.textContent = String(h).padStart(2, "0");
+				minutosEl.textContent = String(m).padStart(2, "0");
+				segundosEl.textContent = String(s).padStart(2, "0");
+			}
+
+			atualizarContagem(); // primeira atualização imediata, sem esperar 1s
+			log("setInterval()", "recalculando o tempo restante a cada 1000ms");
+
+			const idDaContagem = setInterval(atualizarContagem, 1000);
+		</script>
+	</body>
+</html>

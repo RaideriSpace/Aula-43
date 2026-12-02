@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polling de status — setInterval na prática</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F5F9; --surface:#fff; --ink:#14161C; --muted:#6B7280;
+    --accent:#5B4FE9; --accent-dark:#4438C9; --line:#E4E6EE; --good:#1D9A6C;
+    --font-display:'Sora',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'Space Mono',monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    background:var(--bg); font-family:var(--font-body); color:var(--ink);
+    display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:24px;
+  }
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:28px 30px; max-width:480px; width:100%; box-shadow:0 10px 30px rgba(20,22,28,0.06);
+  }
+  .tag{ display:inline-block; font-family:var(--font-mono); font-size:11px; background:var(--ink); color:#fff; padding:3px 9px; border-radius:6px; margin-bottom:10px; }
+  h1{ font-family:var(--font-display); font-size:20px; margin:0 0 6px; }
+  .desc{ font-size:13.5px; color:var(--muted); line-height:1.6; margin:0 0 20px; }
+
+  button.action{
+    font-family:var(--font-body); font-weight:600; font-size:13.5px;
+    background:var(--accent); color:#fff; border:none; border-radius:9px;
+    padding:10px 18px; cursor:pointer; margin-bottom:18px;
+  }
+  button.action:hover{ background:var(--accent-dark); }
+  button.action:disabled{ opacity:.5; cursor:not-allowed; }
+
+  #progressTrack{
+    height:10px; background:#F0F1F6; border-radius:6px; overflow:hidden; margin-bottom:8px;
+  }
+  #progressFill{ height:100%; width:0%; background:var(--accent); transition:width .3s ease; }
+  #progressFill.done{ background:var(--good); }
+
+  #statusText{ font-size:13px; color:var(--muted); margin-bottom:18px; }
+  #statusText.done{ color:var(--good); font-weight:600; }
+
+  .mini-log{
+    background:#14161C; border-radius:10px; font-family:var(--font-mono); font-size:11.5px;
+    color:#B8C4FF; padding:10px 12px; height:110px; overflow-y:auto; line-height:1.6;
+  }
+  .mini-log .placeholder{ color:rgba(184,196,255,0.35); }
+  .mini-log span.evt{ color:#FFD166; }
+  .mini-log span.time{ color:#7C9EFF; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="tag">setInterval · polling de status</span>
+    <h1>Acompanhar processamento do pedido</h1>
+    <p class="desc">Quando um processo roda no servidor (gerar um relatório, processar um pagamento, renderizar um vídeo), o navegador não sabe quando ele termina. A solução comum é <strong>polling</strong>: perguntar ao servidor "já terminou?" a cada poucos segundos com <code>setInterval</code>, até a resposta ser "sim".</p>
+
+    <button class="action" id="startBtn">Iniciar processamento</button>
+
+    <div id="progressTrack"><div id="progressFill"></div></div>
+    <div id="statusText">nenhum processamento em andamento</div>
+
+    <div class="mini-log" id="log"><span class="placeholder">clique em "iniciar" para simular o polling...</span></div>
+  </div>
+
+<script>
+  /* =========================================================================
+     POLLING DE STATUS — setInterval perguntando "já terminou?" periodicamente
+     -------------------------------------------------------------------------
+     Fluxo típico em produção:
+       1. o usuário dispara uma ação demorada no servidor (ex: POST /processar)
+       2. o servidor responde na hora só com um "ID de trabalho" (job id)
+       3. o front-end usa setInterval para checar o status daquele job a
+          cada X segundos (ex: GET /processar/:id/status)
+       4. quando o status chega em "concluído", chamamos clearInterval
+          para parar de perguntar — continuar perguntando depois disso
+          seria desperdício de requisições.
+     Aqui simulamos os passos 2 a 4 sem um servidor real, só para focar
+     no papel do setInterval/clearInterval.
+     ========================================================================= */
+
+  const startBtn      = document.getElementById('startBtn');
+  const progressFill  = document.getElementById('progressFill');
+  const statusText    = document.getElementById('statusText');
+  const logEl         = document.getElementById('log');
+
+  const INTERVALO_POLLING = 800; // ms entre cada "pergunta" ao servidor
+
+  function log(eventName, detail) {
+    const placeholder = logEl.querySelector('.placeholder');
+    if (placeholder) placeholder.remove();
+    const time = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? ' — ' + detail : ''}`;
+    logEl.appendChild(line);
+    while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // simula uma chamada de API que consulta o status de um job no servidor.
+  // em um projeto real, isto seria: const resp = await fetch(`/jobs/${id}/status`)
+  function consultarStatusNoServidor(progressoAtual) {
+    const novoProgresso = Math.min(100, progressoAtual + Math.floor(Math.random() * 25) + 10);
+    return {
+      progresso: novoProgresso,
+      concluido: novoProgresso >= 100,
+    };
+  }
+
+  function iniciarProcessamento() {
+    startBtn.disabled = true;
+    progressFill.style.width = '0%';
+    progressFill.classList.remove('done');
+    statusText.textContent = 'processando no servidor...';
+    statusText.classList.remove('done');
+    log('job iniciado', 'servidor começou a processar em segundo plano');
+
+    let progresso = 0;
+
+    // setInterval assume o papel de "perguntar de novo daqui a pouco"
+    const idDoPolling = setInterval(() => {
+      const resposta = consultarStatusNoServidor(progresso);
+      progresso = resposta.progresso;
+
+      progressFill.style.width = progresso + '%';
+      statusText.textContent = `processando... ${progresso}%`;
+      log('polling', `status consultado — progresso: ${progresso}%`);
+
+      if (resposta.concluido) {
+        // a condição de parada do polling: assim que o servidor confirma
+        // que terminou, paramos de perguntar
+        clearInterval(idDoPolling);
+
+        progressFill.classList.add('done');
+        statusText.textContent = '✓ processamento concluído';
+        statusText.classList.add('done');
+        startBtn.disabled = false;
+
+        log('clearInterval()', 'job concluído, polling interrompido');
+      }
+    }, INTERVALO_POLLING);
+  }
+
+  startBtn.addEventListener('click', iniciarProcessamento);
+</script>
+</body>
+</html>

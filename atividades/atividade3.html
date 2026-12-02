@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Atividade 3 — A Fuga de Jade</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--parchment: #fbf3e4;
+				--parchment-deep: #f0e3c8;
+				--ink: #211a14;
+				--red: #b3261e;
+				--red-deep: #8c1d17;
+				--jade: #2f8f6e;
+				--jade-deep: #216b52;
+				--gold: #c9a227;
+				--line: rgba(33, 26, 20, 0.14);
+				--font-display: "Cinzel", serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font-family: var(--font-body);
+				color: var(--ink);
+				background:
+					radial-gradient(circle at 15% 10%, rgba(201, 162, 39, 0.15) 0, transparent 45%),
+					radial-gradient(circle at 85% 90%, rgba(179, 38, 30, 0.12) 0, transparent 45%), var(--parchment);
+				min-height: 100vh;
+				padding: 30px 18px 70px;
+			}
+			.wrap {
+				max-width: 760px;
+				margin: 0 auto;
+			}
+
+			.badge {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				background: var(--ink);
+				color: var(--gold);
+				padding: 5px 14px;
+				border-radius: 999px;
+				margin-bottom: 14px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-weight: 700;
+				font-size: clamp(22px, 4vw, 30px);
+				margin: 0 0 18px;
+				color: var(--red-deep);
+			}
+
+			.enunciado {
+				background: var(--parchment-deep);
+				border: 2px solid var(--ink);
+				border-radius: 14px;
+				padding: 20px 22px;
+				margin-bottom: 26px;
+				font-size: 14px;
+				line-height: 1.7;
+				box-shadow: 4px 4px 0 var(--ink);
+			}
+			.enunciado h2 {
+				font-family: var(--font-display);
+				font-size: 15px;
+				margin: 0 0 10px;
+				color: var(--red-deep);
+			}
+			.enunciado ol {
+				margin: 10px 0 0;
+				padding-left: 20px;
+			}
+			.enunciado li {
+				margin-bottom: 10px;
+			}
+			.enunciado code {
+				background: var(--parchment);
+				border: 1px solid var(--line);
+				padding: 1px 6px;
+				border-radius: 5px;
+				font-family: var(--font-mono);
+				font-size: 12.5px;
+			}
+
+			.panel {
+				background: var(--parchment-deep);
+				border: 2px solid var(--ink);
+				border-radius: 16px;
+				padding: 26px;
+				text-align: center;
+				box-shadow: 5px 5px 0 var(--ink);
+			}
+			#trapEmoji {
+				font-size: 48px;
+				margin-bottom: 10px;
+			}
+			#trapMsg {
+				font-family: var(--font-display);
+				font-size: 15px;
+				min-height: 22px;
+				margin-bottom: 18px;
+				color: var(--red-deep);
+			}
+
+			.btnRow {
+				display: flex;
+				gap: 10px;
+				justify-content: center;
+				flex-wrap: wrap;
+			}
+			button.action {
+				font-family: var(--font-display);
+				font-weight: 700;
+				font-size: 13.5px;
+				border: 2px solid var(--ink);
+				border-radius: 10px;
+				padding: 10px 18px;
+				background: var(--gold);
+				color: var(--ink);
+				cursor: pointer;
+				box-shadow: 3px 3px 0 var(--ink);
+				transition:
+					transform 0.06s,
+					box-shadow 0.06s;
+			}
+			button.action:hover {
+				background: var(--red);
+				color: #fff;
+			}
+			button.action:active {
+				transform: translate(2px, 2px);
+				box-shadow: 1px 1px 0 var(--ink);
+			}
+			button.action.jade {
+				background: var(--jade);
+				color: #fff;
+			}
+			button.action.jade:hover {
+				background: var(--jade-deep);
+			}
+			button.action:disabled {
+				opacity: 0.45;
+				cursor: not-allowed;
+			}
+
+			.status-log {
+				margin-top: 22px;
+				background: #1b140f;
+				border: 2px solid var(--ink);
+				border-radius: 12px;
+				font-family: var(--font-mono);
+				font-size: 12px;
+				color: #e7ce8c;
+				padding: 12px 16px;
+				min-height: 50px;
+			}
+			.status-log b {
+				color: var(--gold);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<span class="badge">Atividade 3 · clearTimeout</span>
+			<h1>🕳️ A Fuga de Jade</h1>
+
+			<div class="enunciado">
+				<h2>Missão</h2>
+				<p>
+					Valmont armou um alçapão para capturar Jade. Assim que a armadilha é ativada, ela leva <strong>5 segundos</strong> para se fechar de vez — e
+					se Jade conseguir fugir antes disso, a captura deve ser <u>cancelada</u>, não apenas "ignorada". O HTML e o CSS já estão prontos. Complete o
+					JavaScript usando <code>setTimeout</code> e <code>clearTimeout</code>.
+				</p>
+				<ol>
+					<li>
+						Ao clicar em <strong>"Ativar armadilha"</strong>, mude <code>#trapMsg</code> para <code>"⚠️ o alçapão está se fechando..."</code>,
+						desabilite esse botão e habilite o botão <strong>"Jade foge!"</strong>. Agende, com <code>setTimeout</code>, uma função que roda depois de
+						<strong>5 segundos</strong> e muda a mensagem para <code>"🔒 Jade foi capturada!"</code>.
+					</li>
+					<li>
+						<strong>Guarde o ID</strong> retornado por esse <code>setTimeout</code> em uma variável — sem isso, não será possível cancelá-lo depois.
+					</li>
+					<li>
+						Ao clicar em <strong>"Jade foge!"</strong> (antes dos 5 segundos passarem), use <code>clearTimeout</code> com o ID guardado para impedir
+						que a mensagem de captura apareça. Em vez disso, mostre <code>"🏃 Jade escapou a tempo!"</code>. Depois, desabilite o botão "Jade foge!" e
+						reabilite "Ativar armadilha", para permitir uma nova tentativa.
+					</li>
+					<li>
+						<strong>Pense bem:</strong> se o jogador esperar os 5 segundos sem clicar em "Jade foge!", a mensagem de captura deve aparecer normalmente
+						— o <code>clearTimeout</code> só entra em ação se o botão for clicado <em>antes</em> do tempo acabar.
+					</li>
+				</ol>
+			</div>
+
+			<div class="panel">
+				<div id="trapEmoji">🕳️</div>
+				<div id="trapMsg">armadilha desarmada</div>
+				<div class="btnRow">
+					<button class="action" id="activateTrapBtn">Ativar armadilha</button>
+					<button class="action jade" id="jadeEscapeBtn" disabled>Jade foge!</button>
+				</div>
+			</div>
+
+			<div class="status-log"><b>Log do covil de Valmont:</b> aguardando ser programado...</div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     ATIVIDADE 3 — A FUGA DE JADE
+     -------------------------------------------------------------------------
+     O HTML e o CSS já estão prontos. Complete a lógica abaixo usando
+     setTimeout para agendar a captura e clearTimeout para cancelá-la se
+     Jade conseguir fugir a tempo.
+     ========================================================================= */
+
+			const activateTrapBtn = document.getElementById("activateTrapBtn");
+			const jadeEscapeBtn = document.getElementById("jadeEscapeBtn");
+			const trapMsg = document.getElementById("trapMsg");
+
+			const TEMPO_PARA_FECHAR = 5000; // 5 segundos até a armadilha se fechar
+
+			// guarde aqui o ID retornado pelo setTimeout, para poder cancelá-lo depois
+			let idDaArmadilha = null;
+
+			/* -------------------------------------------------------------------------
+     PARTE 1 — ATIVAR A ARMADILHA
+     Complete o addEventListener('click', ...) do activateTrapBtn:
+       1. mude trapMsg.textContent para o aviso de "se fechando..."
+       2. desabilite activateTrapBtn e habilite jadeEscapeBtn
+       3. agende, com setTimeout, a mensagem de captura para daqui a
+          TEMPO_PARA_FECHAR milissegundos — e guarde o ID retornado em
+          idDaArmadilha. Dentro dessa função agendada, também desabilite
+          jadeEscapeBtn e reabilite activateTrapBtn (a "rodada" terminou).
+  ------------------------------------------------------------------------- */
+
+			activateTrapBtn.addEventListener("click", () => {
+
+        trapMsg.textContent = "⚠️ o alçapão está se fechando...";
+
+        activateTrapBtn.disabled = true;
+
+        jadeEscapeBtn.disabled = false;
+
+        idDaArmadilha = setTimeout(function(){
+
+          trapMsg.textContent = "🔒 Jade foi capturada!";
+
+          activateTrapBtn.disabled = false;
+
+          jadeEscapeBtn.disabled = true;
+
+        }, TEMPO_PARA_FECHAR);
+
+      })
+
+			/* -------------------------------------------------------------------------
+     PARTE 2 — JADE FOGE A TEMPO
+     Complete o addEventListener('click', ...) do jadeEscapeBtn:
+       1. use clearTimeout(idDaArmadilha) para cancelar a captura agendada
+       2. mude trapMsg.textContent para a mensagem de fuga
+       3. desabilite jadeEscapeBtn e reabilite activateTrapBtn
+  ------------------------------------------------------------------------- */
+
+			jadeEscapeBtn.addEventListener("click", () => {
+        
+        clearTimeout(idDaArmadilha);
+
+        trapMsg.textContent = "🏃 Jade escapou a tempo!";
+
+        activateTrapBtn.disabled = false;
+
+        jadeEscapeBtn.disabled = true;
+      })
+
+		</script>
+	</body>
+</html>

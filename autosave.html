@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Auto-save de rascunho — setTimeout na prática</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono&display=swap"
+			rel="stylesheet" />
+		<style>
+			:root {
+				--bg: #f4f5f9;
+				--surface: #fff;
+				--ink: #14161c;
+				--muted: #6b7280;
+				--accent: #5b4fe9;
+				--accent-dark: #4438c9;
+				--line: #e4e6ee;
+				--good: #1d9a6c;
+				--warn: #d97706;
+				--font-display: "Sora", sans-serif;
+				--font-body: "Inter", sans-serif;
+				--font-mono: "Space Mono", monospace;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				background: var(--bg);
+				font-family: var(--font-body);
+				color: var(--ink);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+				margin: 0;
+				padding: 24px;
+			}
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 16px;
+				padding: 28px 30px;
+				max-width: 480px;
+				width: 100%;
+				box-shadow: 0 10px 30px rgba(20, 22, 28, 0.06);
+			}
+			.tag {
+				display: inline-block;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				background: var(--ink);
+				color: #fff;
+				padding: 3px 9px;
+				border-radius: 6px;
+				margin-bottom: 10px;
+			}
+			h1 {
+				font-family: var(--font-display);
+				font-size: 20px;
+				margin: 0 0 6px;
+			}
+			.desc {
+				font-size: 13.5px;
+				color: var(--muted);
+				line-height: 1.6;
+				margin: 0 0 20px;
+			}
+
+			textarea#draft {
+				width: 100%;
+				min-height: 120px;
+				font-family: var(--font-body);
+				font-size: 14px;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				padding: 12px 14px;
+				outline: none;
+				resize: vertical;
+				margin-bottom: 8px;
+			}
+			textarea#draft:focus {
+				border-color: var(--accent);
+				box-shadow: 0 0 0 3px rgba(91, 79, 233, 0.15);
+			}
+
+			.save-status {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 13px;
+				color: var(--muted);
+				margin-bottom: 16px;
+			}
+			.dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--muted);
+			}
+			.save-status.pending .dot {
+				background: var(--warn);
+			}
+			.save-status.saved .dot {
+				background: var(--good);
+			}
+			.save-status.saved {
+				color: var(--good);
+			}
+			.save-status.pending {
+				color: var(--warn);
+			}
+
+			.mini-log {
+				background: #14161c;
+				border-radius: 10px;
+				font-family: var(--font-mono);
+				font-size: 11.5px;
+				color: #b8c4ff;
+				padding: 10px 12px;
+				height: 110px;
+				overflow-y: auto;
+				line-height: 1.6;
+			}
+			.mini-log .placeholder {
+				color: rgba(184, 196, 255, 0.35);
+			}
+			.mini-log span.evt {
+				color: #ffd166;
+			}
+			.mini-log span.time {
+				color: #7c9eff;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<span class="tag">setTimeout · debounce de escrita</span>
+			<h1>Rascunho com salvamento automático</h1>
+			<p class="desc">
+				Salvar a cada tecla digitada seria um desperdício de requisições. Aqui, salvamos automaticamente só depois que o usuário fica
+				<strong>1 segundo sem digitar</strong> — o mesmo padrão usado em editores como Google Docs e Notion.
+			</p>
+
+			<textarea id="draft" placeholder="Comece a escrever seu rascunho aqui..."></textarea>
+			<div class="save-status" id="saveStatus"><span class="dot"></span><span id="saveStatusText">nenhuma alteração ainda</span></div>
+
+			<div class="mini-log" id="log"><span class="placeholder">comece a digitar para ver o auto-save em ação...</span></div>
+		</div>
+
+		<script>
+			/* =========================================================================
+     AUTO-SAVE DE FORMULÁRIO — setTimeout evitando salvar a cada tecla
+     -------------------------------------------------------------------------
+     A cada tecla digitada: cancelamos o "salvamento" pendente (se houver)
+     e agendamos um novo. Só quando o usuário realmente pausa de digitar
+     por um tempo é que o salvamento de fato acontece.
+     ========================================================================= */
+
+			const draft = document.getElementById("draft");
+			const saveStatus = document.getElementById("saveStatus");
+			const saveStatusText = document.getElementById("saveStatusText");
+			const logEl = document.getElementById("log");
+
+			const ATRASO_AUTOSAVE = 1000; // ms de pausa na digitação antes de salvar
+
+			// "banco de dados" falso, só para o exemplo — em produção seria uma
+			// chamada de API (fetch) ou o localStorage do navegador
+			let rascunhoSalvo = "";
+			let idDoAutosave = null;
+
+			function log(eventName, detail) {
+				const placeholder = logEl.querySelector(".placeholder");
+				if (placeholder) placeholder.remove();
+				const time = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+				const line = document.createElement("div");
+				line.innerHTML = `<span class="time">[${time}]</span> <span class="evt">${eventName}</span>${detail ? " — " + detail : ""}`;
+				logEl.appendChild(line);
+				while (logEl.childElementCount > 6) logEl.removeChild(logEl.firstChild);
+				logEl.scrollTop = logEl.scrollHeight;
+			}
+
+			function salvarRascunho() {
+				rascunhoSalvo = draft.value;
+				const horario = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+
+				saveStatus.className = "save-status saved";
+				saveStatusText.textContent = `salvo às ${horario}`;
+				log("rascunho salvo", `${rascunhoSalvo.length} caracteres`);
+			}
+
+			draft.addEventListener("input", () => {
+				// se já existe um salvamento agendado, cancelamos — o usuário
+				// continuou digitando antes do tempo de espera terminar
+				if (idDoAutosave !== null) {
+					clearTimeout(idDoAutosave);
+					log("clearTimeout()", "salvamento anterior adiado, usuário ainda digitando");
+				}
+
+				saveStatus.className = "save-status pending";
+				saveStatusText.textContent = "alterações não salvas...";
+
+				// reagenda o salvamento para 1s a partir de agora
+				idDoAutosave = setTimeout(salvarRascunho, ATRASO_AUTOSAVE);
+			});
+
+			// bônus: salva imediatamente se o usuário sair do campo (blur), sem
+			// esperar o tempo do debounce — comportamento comum em apps reais
+			draft.addEventListener("blur", () => {
+				if (idDoAutosave !== null && draft.value !== rascunhoSalvo) {
+					clearTimeout(idDoAutosave);
+					log("blur detectado", "salvando imediatamente antes de perder o foco");
+					salvarRascunho();
+				}
+			});
+		</script>
+	</body>
+</html>
